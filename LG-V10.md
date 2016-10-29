@@ -12,75 +12,75 @@ Apparently this needs a full phone image and merely generating an image from a K
 
 ##Proposed Procedure
 
-1 Overwrite with H901 KDZ (modify slightly to mark as for target device)
+1. Overwrite with H901 KDZ (modify slightly to mark as for target device)
 
-2 fastboot oem unlock  
+2. fastboot oem unlock  
 **This is required to be done before the next step!**  Following steps involve installing software from the original device, and these _will not_ match the H901's signatures.
 
-3 Merge original GPT (notably /cust)  
+3. Merge original GPT (notably /cust)  
 Issue here is, how sensitive are LGE's bootloader and Android boot process to the particulars of the GPT?  They _shouldn't_ do something like this, but it would be a functional way of discouraging modifications to devices they design.  If their bootloader and Android image don't look, simply overwriting one from the original device is simplest; if they do look then a workaround would be needed.
 
-4 Rewrite original image (until someone develops a new one)  
+4. Rewrite original image (until someone develops a new one)  
 This could either be done by saving images of /dev/block/mmcblk0p* before step 1, or else using KDZTools to extract images of the flash slices and simply overwriting the appropriate portion of /dev/mmcblk0p*.  I'm pretty sure there is a _"proper"_ way to do this so the risk of power loss during flashing is reduced (Cyanogenmod should know).  Other issue is which slices to use from the H901 and which from the original device?
 
 ##LGE Disk slices^W^WPartitions
 
 Issue is which to use from original device, which to use from H901?
 
-1 /dev/mmcblk0p1 modem [from original device]
-2 /dev/mmcblk0p2 spare1 [untouched by KDZ, leave untouched]
-3 /dev/mmcblk0p3 pmic [from H901]
-4 /dev/mmcblk0p4 sbl1 [from H901] ("Second Boot Loader 1"?; first on-flash bootloader stage)
-5 /dev/mmcblk0p5 tz [from H901]
-6 /dev/mmcblk0p6 sdi [from H901]
-7 /dev/mmcblk0p7 hyp [from H901] (hypervisor; isolates core(s) used by modem from cores used by Android)
-8 /dev/mmcblk0p8 rpm [from H901]
-9 /dev/mmcblk0p9 aboot [from H901] (Android bootloader)
-10 /dev/mmcblk0p10 sbl1bak [from H901] ("Second Boot Loader 1"?, backup; first on-flash bootloader stage)
-11 /dev/mmcblk0p11 pmicbak [from H901] (pmic, backup)
-12 /dev/mmcblk0p12 hypbak [from H901] (hypervisor, backup)
-13 /dev/mmcblk0p13 tzbak [from H901] (tz, backup)
-14 /dev/mmcblk0p14 rpmbak [from H901] (rpm, backup)
-15 /dev/mmcblk0p15 abootbak [from H901] (Android bootloader, backup)
-16 /dev/mmcblk0p16 sdibak [from H901] (sdi, backup)
-17 /dev/mmcblk0p17 limits [untouched by KDZ, leave untouched]
-18 /dev/mmcblk0p18 apdp [untouched by KDZ, leave untouched]
-19 /dev/mmcblk0p19 msadp [untouched by KDZ, leave untouched]
-20 /dev/mmcblk0p20 dpo [untouched by KDZ, leave untouched]
-21 /dev/mmcblk0p21 spare2 [untouched by KDZ, leave untouched]
-22 /dev/mmcblk0p22 persistent [untouched by KDZ, leave untouched]
-23 /dev/mmcblk0p23 devinfo [untouched by KDZ, leave untouched]
-24 /dev/mmcblk0p24 spare3 [untouched by KDZ, leave untouched]
-25 /dev/mmcblk0p25 misc [untouched by KDZ, leave untouched]
-26 /dev/mmcblk0p26 persist [leave untouched] (EXT4 filesystem, file sensors/sensors_settings)
-27 /dev/mmcblk0p27 modemst1 [untouched by KDZ, leave untouched] (modem state 1?)
-28 /dev/mmcblk0p28 modemst2 [untouched by KDZ, leave untouched] (modem state 2?)
-29 /dev/mmcblk0p29 fsg [untouched by KDZ, leave untouched]
-30 /dev/mmcblk0p30 fsc [untouched by KDZ, leave untouched]
-31 /dev/mmcblk0p31 ssd [untouched by KDZ, leave untouched]
-32 /dev/mmcblk0p32 keystore [untouched by KDZ, leave untouched]
-33 /dev/mmcblk0p33 DDR [untouched by KDZ, leave untouched]
-34 /dev/mmcblk0p34 sec [??? unsure, likely original??]
-35 /dev/mmcblk0p35 encrypt [untouched by KDZ, leave untouched]
-36 /dev/mmcblk0p36 eksst [untouched by KDZ, leave untouched]
-37 /dev/mmcblk0p37 rct [identical, leave untouched] (similar to factory except smaller)
-38 /dev/mmcblk0p38 spare4 [untouched by KDZ, leave untouched]
-39 /dev/mmcblk0p39 laf [from original device] (Android bootimg)
-40 /dev/mmcblk0p40 boot [from original device] (Android bootimg)
-41 /dev/mmcblk0p41 recovery [from original device] (Android bootimg)
-42 /dev/mmcblk0p42 drm [untouched by KDZ, leave untouched]
-43 /dev/mmcblk0p43 sns [untouched by KDZ, leave untouched]
-44 /dev/mmcblk0p44 mpt [untouched by KDZ, leave untouched]
-45 /dev/mmcblk0p45 raw_resources [from H901] (late bootloader stage/images)
-46 /dev/mmcblk0p46 raw_resourcesbak [from H901] (late bootloader stage/image, backup)
-47 /dev/mmcblk0p47 factory [identical, leave untouched]
-48 /dev/mmcblk0p48 spare5 [untouched by KDZ, leave untouched]
-49 /dev/mmcblk0p49 fota [untouched by KDZ, leave untouched]
-50 /dev/mmcblk0p50 fau [untouched by KDZ, leave untouched]
-51 /dev/mmcblk0p51 system [from original device] (EXT4 filesystem, /system)
-52 /dev/mmcblk0p52 cache [wiped during process]
-53 /dev/mmcblk0p53 userdata [wiped during process]
-54 /dev/mmcblk0p54 grow [untouched by KDZ, leave untouched]
+1. /dev/mmcblk0p1 modem \[from original device\]
+2. /dev/mmcblk0p2 spare1 \[untouched by KDZ, leave untouched\]
+3. /dev/mmcblk0p3 pmic \[from H901\]
+4. /dev/mmcblk0p4 sbl1 \[from H901\] ("Second Boot Loader 1"?; first on-flash bootloader stage)
+5. /dev/mmcblk0p5 tz \[from H901\]
+6. /dev/mmcblk0p6 sdi \[from H901\]
+7. /dev/mmcblk0p7 hyp \[from H901\] (hypervisor; isolates core(s) used by modem from cores used by Android)
+8. /dev/mmcblk0p8 rpm \[from H901\]
+9. /dev/mmcblk0p9 aboot \[from H901\] (Android bootloader)
+10. /dev/mmcblk0p10 sbl1bak \[from H901\] ("Second Boot Loader 1"?, backup; first on-flash bootloader stage)
+11. /dev/mmcblk0p11 pmicbak \[from H901\] (pmic, backup)
+12. /dev/mmcblk0p12 hypbak \[from H901\] (hypervisor, backup)
+13. /dev/mmcblk0p13 tzbak \[from H901\] (tz, backup)
+14. /dev/mmcblk0p14 rpmbak \[from H901\] (rpm, backup)
+15. /dev/mmcblk0p15 abootbak \[from H901\] (Android bootloader, backup)
+16. /dev/mmcblk0p16 sdibak \[from H901\] (sdi, backup)
+17. /dev/mmcblk0p17 limits \[untouched by KDZ, leave untouched\]
+18. /dev/mmcblk0p18 apdp \[untouched by KDZ, leave untouched\]
+19. /dev/mmcblk0p19 msadp \[untouched by KDZ, leave untouched\]
+20. /dev/mmcblk0p20 dpo \[untouched by KDZ, leave untouched\]
+21. /dev/mmcblk0p21 spare2 \[untouched by KDZ, leave untouched\]
+22. /dev/mmcblk0p22 persistent \[untouched by KDZ, leave untouched\]
+23. /dev/mmcblk0p23 devinfo \[untouched by KDZ, leave untouched\]
+24. /dev/mmcblk0p24 spare3 \[untouched by KDZ, leave untouched\]
+25. /dev/mmcblk0p25 misc \[untouched by KDZ, leave untouched\]
+26. /dev/mmcblk0p26 persist \[leave untouched\] (EXT4 filesystem, file sensors/sensors_settings)
+27. /dev/mmcblk0p27 modemst1 \[untouched by KDZ, leave untouched\] (modem state 1?)
+28. /dev/mmcblk0p28 modemst2 \[untouched by KDZ, leave untouched\] (modem state 2?)
+29. /dev/mmcblk0p29 fsg \[untouched by KDZ, leave untouched\]
+30. /dev/mmcblk0p30 fsc \[untouched by KDZ, leave untouched\]
+31. /dev/mmcblk0p31 ssd \[untouched by KDZ, leave untouched\]
+32. /dev/mmcblk0p32 keystore \[untouched by KDZ, leave untouched\]
+33. /dev/mmcblk0p33 DDR \[untouched by KDZ, leave untouched\]
+34. /dev/mmcblk0p34 sec \[??? unsure, likely original??\]
+35. /dev/mmcblk0p35 encrypt \[untouched by KDZ, leave untouched\]
+36. /dev/mmcblk0p36 eksst \[untouched by KDZ, leave untouched\]
+37. /dev/mmcblk0p37 rct \[identical, leave untouched\] (similar to factory except smaller)
+38. /dev/mmcblk0p38 spare4 \[untouched by KDZ, leave untouched\]
+39. /dev/mmcblk0p39 laf \[from original device\] (Android bootimg)
+40. /dev/mmcblk0p40 boot \[from original device\] (Android bootimg)
+41. /dev/mmcblk0p41 recovery \[from original device\] (Android bootimg)
+42. /dev/mmcblk0p42 drm \[untouched by KDZ, leave untouched\]
+43. /dev/mmcblk0p43 sns \[untouched by KDZ, leave untouched\]
+44. /dev/mmcblk0p44 mpt \[untouched by KDZ, leave untouched\]
+45. /dev/mmcblk0p45 raw_resources \[from H901\] (late bootloader stage/images)
+46. /dev/mmcblk0p46 raw_resourcesbak \[from H901\] (late bootloader stage/image, backup)
+47. /dev/mmcblk0p47 factory \[identical, leave untouched\]
+48. /dev/mmcblk0p48 spare5 \[untouched by KDZ, leave untouched\]
+49. /dev/mmcblk0p49 fota \[untouched by KDZ, leave untouched\]
+50. /dev/mmcblk0p50 fau \[untouched by KDZ, leave untouched\]
+51. /dev/mmcblk0p51 system \[from original device\] (EXT4 filesystem, /system)
+52. /dev/mmcblk0p52 cache \[wiped during process\]
+53. /dev/mmcblk0p53 userdata \[wiped during process\]
+54. /dev/mmcblk0p54 grow \[untouched by KDZ, leave untouched\]
 
 On devices with /cust, that is /dev/mmcblk0p52.  userdata is shrunk by the size of cust.  What is in brackets is where I would get everything.  Notably I'd leave everything bootloader related from the H901, much of the rest I'd copy from the original device.
 
@@ -88,4 +88,4 @@ I'm less sure of "sec", "raw_resources", and "laf".  "laf" appears to be an Andr
 
 I'm very unsure of "sec".  "sec" has the text "default dat file" near its top, but this tells us almost nothing about what role it plays.  On the principle of it having no backup, I'm left suspecting this is used after Android is loaded and thus using the original device's version is the safer choice.  I'm very unsure of this and this seems the most worrisome part of the process.
 
-Looking at the list, it seems only /dev/mmcblk0p1 "modem", /dev/mmcblk0p34 "sec", /dev/mmcblk0p39 "laf", /dev/mmcblk0p40 "boot", /dev/mmcblk0p41 "recovery" /dev/mmcblk0p51 "system", and optionally /dev/mmcblk0p52 "cust" will need to be restored from original device.
+Looking at the list, it seems only /dev/mmcblk0p1 "modem", /dev/mmcblk0p34 "sec", /dev/mmcblk0p39 "laf", /dev/mmcblk0p40 "boot", /dev/mmcblk0p41 "recovery" /dev/mmcblk0p51 "system", and optionally /dev/mmcblk0p52 "cust" will need to be restored from original device, a fairly short list.
