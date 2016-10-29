@@ -12,6 +12,8 @@ Apparently this needs a full phone image and merely generating an image from a K
 
 ##Proposed Procedure
 
+0. Turn off cellphone portion of device ("airplane mode"), do not turn the cellphone portion on until this process is completed.
+
 1. Overwrite with H901 KDZ (modify slightly to mark as for target device)
 
 2. fastboot oem unlock  
