@@ -12,22 +12,45 @@ Apparently this needs a full phone image and merely generating an image from a K
 
 ##Proposed Procedure
 
-0. Turn off cellphone portion of device ("airplane mode"), do not turn the cellphone portion on until this process is completed.
+###Basic Method
+0. Turn off cellphone portion of device ("airplane mode"), I advise against turning on the cellphone portion on until this process is completed.
 
 1. Overwrite with H901 KDZ (modify slightly to mark as for target device)
+The work in progress [chkdzdev](https://github.com/ehem/lgetools/blob/master/scripts/chkdzdev.py) script is targeted at remarking a KDZ so LG's tools will write it to the "wrong" device.
 
 2. fastboot oem unlock  
 **This is required to be done before the next step!**  Following steps involve installing software from the original device, and these _will not_ match the H901's signatures.
 
 3. Merge original GPT (notably /cust)  
-Issue here is, how sensitive are LGE's bootloader and Android boot process to the particulars of the GPT?  They _shouldn't_ do something like this, but it would be a functional way of discouraging modifications to devices they design.  If their bootloader and Android image don't look, simply overwriting one from the original device is simplest; if they do look then a workaround would be needed.
+Issue here is, how sensitive are LGE's bootloader and Android boot process to the particulars of the GPT?  They _shouldn't_ do something like this, but it would be a functional way of discouraging modifications to devices they design.  If their bootloader and Android image don't look, simply overwriting one from the original device is simplest; if they do look then a workaround would be needed.  The work in progress [mergegpt](https://github.com/ehem/lgetools/blob/master/src/mergegpt.c) program is being written for this purpose.
 
 4. Rewrite original image (until someone develops a new one)  
-This could either be done by saving images of /dev/block/mmcblk0p* before step 1, or else using KDZTools to extract images of the flash slices and simply overwriting the appropriate portion of /dev/mmcblk0p*.  I'm pretty sure there is a _"proper"_ way to do this so the risk of power loss during flashing is reduced (Cyanogenmod should know).  Other issue is which slices to use from the H901 and which from the original device?
+This could either be done by saving images of /dev/block/mmcblk0p* before step 1, or else using KDZTools to extract images of the flash slices and simply overwriting the appropriate portion of /dev/mmcblk0p*.  I'm pretty sure there is a _"proper"_ way to do this so the risk of power loss during flashing is reduced (Cyanogenmod should know).  
+
+I believe only /dev/mmcblk0p1 "modem", /dev/mmcblk0p26 "persist", /dev/mmcblk0p34 "sec", /dev/mmcblk0p39 "laf", /dev/mmcblk0p40 "boot", /dev/mmcblk0p41 "recovery" /dev/mmcblk0p51 "system", and optionally /dev/mmcblk0p52 "cust" will need to be restored from original device.  I suspect it is unnecessary to preserve persist as the content is ultimately identical (it is a filesystem with the same content, but differing times so the raw data differs), but in the interest of not antagonizing anything that is hashed, I tend to restore it.
+
+###KDZ Modification Method
+
+This is an alternative method which takes advantage of the [KDZ Tools](https://github.com/ehem/kdztools).  Problem is there appears to be some extra verification of KDZ files and so the KDZ Tools are rather unreliable, though there is a good chance the modifications being done here won't effect the verification.  The advantage of this method is we merge steps 1 and 3, making the process simpler.  This also has the advantage of using existing tools, rather than needing to wait for the LGE Tools to be functional.  So, checkout the [KDZ Tools](https://github.com/ehem/kdztools) and then the commands should create an adjusted KDZ file:
+
+    $ unkdz -f H96210b_00.kdz -s 0
+    $ unkdz -f H90120e_00_0316.kdz -x
+    $ sed -i -es/H901/H962/ kdzextracted/.kdz.params
+    $ undz -f kdzextracted/H90120e_00.dz -x
+    $ mv dzextracted/.dz.params dzextracted/.dz.params.save
+    $ rm dzextracted/PrimaryGPT_0.bin.chunk dzextracted/BackupGPT_122141696.bin.chunk
+    $ undz -f kdzextracted/H962210b_00.dz -x 0 68
+    $ rm dzextracted/.dz.params
+    $ mv dzextracted/.dz.params.save dzextracted/.dz.params
+    $ sed -i -es/H901/H962/ dzextracted/.dz.params
+    $ mkdz -f kdzextracted/H96220e_00.dz -m
+    $ mkkdz -f H96220e_00_0316.kdz -m
+
+I'm using a system with a Unix-flavor so folks on other OS will need minor modifications to the commands.  The two "sed" commands are doing simple text replacement on the specified files, you can readily do this with a text editor (the .params files are text files containing instructions for mkdz/mkkdz).  At this point in theory "H96220e_00_0316.kdz" should contain a KDZ which features GPTs appropriate for a H962 and marked for a H962, but the image is from a H901.
 
 ##LGE Disk slices^W^WPartitions
 
-Issue is which to use from original device, which to use from H901?
+Issue is which to use from original device, which to use from H901:
 
 1. /dev/mmcblk0p1 modem \[from original device\]
 2. /dev/mmcblk0p2 spare1 \[untouched by KDZ, leave untouched\]
@@ -38,7 +61,7 @@ Issue is which to use from original device, which to use from H901?
 7. /dev/mmcblk0p7 hyp \[from H901\] (hypervisor; isolates core(s) used by modem from cores used by Android)
 8. /dev/mmcblk0p8 rpm \[from H901\]
 9. /dev/mmcblk0p9 aboot \[from H901\] (Android bootloader)
-10. /dev/mmcblk0p10 sbl1bak \[from H901\] ("Second Boot Loader 1"?, backup; first on-flash bootloader stage)
+10. /dev/mmcblk0p10 sbl1bak \[from H901\] ("sbl1", backup)
 11. /dev/mmcblk0p11 pmicbak \[from H901\] (pmic, backup)
 12. /dev/mmcblk0p12 hypbak \[from H901\] (hypervisor, backup)
 13. /dev/mmcblk0p13 tzbak \[from H901\] (tz, backup)
@@ -54,7 +77,7 @@ Issue is which to use from original device, which to use from H901?
 23. /dev/mmcblk0p23 devinfo \[untouched by KDZ, leave untouched\]
 24. /dev/mmcblk0p24 spare3 \[untouched by KDZ, leave untouched\]
 25. /dev/mmcblk0p25 misc \[untouched by KDZ, leave untouched\]
-26. /dev/mmcblk0p26 persist \[leave untouched\] (EXT4 filesystem, file sensors/sensors_settings)
+26. /dev/mmcblk0p26 persist \[from original device or leave untouched\] (EXT4 filesystem, file sensors/sensors_settings)
 27. /dev/mmcblk0p27 modemst1 \[untouched by KDZ, leave untouched\] (modem state 1?)
 28. /dev/mmcblk0p28 modemst2 \[untouched by KDZ, leave untouched\] (modem state 2?)
 29. /dev/mmcblk0p29 fsg \[untouched by KDZ, leave untouched\]
@@ -90,4 +113,4 @@ I'm less sure of "sec", "raw_resources", and "laf".  "laf" appears to be an Andr
 
 I'm very unsure of "sec".  "sec" has the text "default dat file" near its top, but this tells us almost nothing about what role it plays.  On the principle of it having no backup, I'm left suspecting this is used after Android is loaded and thus using the original device's version is the safer choice.  I'm very unsure of this and this seems the most worrisome part of the process.
 
-Looking at the list, it seems only /dev/mmcblk0p1 "modem", /dev/mmcblk0p34 "sec", /dev/mmcblk0p39 "laf", /dev/mmcblk0p40 "boot", /dev/mmcblk0p41 "recovery" /dev/mmcblk0p51 "system", and optionally /dev/mmcblk0p52 "cust" will need to be restored from original device, a fairly short list.
+Looking at the list, it seems only /dev/mmcblk0p1 "modem", /dev/mmcblk0p26 "persist", /dev/mmcblk0p34 "sec", /dev/mmcblk0p39 "laf", /dev/mmcblk0p40 "boot", /dev/mmcblk0p41 "recovery" /dev/mmcblk0p51 "system", and optionally /dev/mmcblk0p52 "cust" will need to be restored from original device, a fairly short list.  I suspect it is unnecessary to preserve persist as the content is ultimately identical (it is a filesystem with the same content, but differing times so the image on the phone differs), but in the interest of not antagonizing anything that could be verified by hash, I tend to restore it.
