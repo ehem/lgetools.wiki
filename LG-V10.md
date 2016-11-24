@@ -7,6 +7,8 @@ There are several variants of the LG V10.  This is a pretty good device, but so 
 Potentially unlocking the bootloader: <http://forum.xda-developers.com/lg-v10/help/flash-h901-kdz-to-bootloader-unlocked-t3401036>
 This seems plausible for the H962 since the GPT is nearly identical.  The partition Ids differ and the H962 includes /cust, which may be needed for the dual-SIM functionality.  The layout of the bootloader slices is identical though.
 
+A key question is how do the bootloader stages find each other?  On _all_ devices "sbl1", the first on-flash stage is at the same location on the flash, this is almost certainly dictated by the Qualcomm 808 chip.  If the stages after locate each other by having their block numbers hard-coded then moving the bootloader is impossible, though devices with the bootloader located in the same areas have no problem.  If the stages after locate each other by looking themselves up in the GPT, what are they looking for?  Do they have indices into the table hard-coded?  Do they look for the type UUID?  The identifier UUID?  The label?  Do any of these do a checksum of the table to check for modification?
+
 One method of rescuing from Qualcomm 9008 mode: <http://forum.xda-developers.com/tmobile-lg-v10/development/debrick-phone-h901-qualcomm-9008-t3440359>
 Apparently this needs a full phone image and merely generating an image from a KDZ file is insufficient.  Based on some of the reports I'm also suspecting engineers at LGE made their bootloader _insist_ upon loading some portions being read _strictly_ off the internal flash, thus damaging a valuable feature from Qualcomm.
 
@@ -16,13 +18,13 @@ Apparently this needs a full phone image and merely generating an image from a K
 0. Turn off cellphone portion of device ("airplane mode"), I advise against turning on the cellphone portion on until this process is completed.
 
 1. Overwrite with H901 KDZ (modify slightly to mark as for target device)
-The work in progress [chkdzdev](https://github.com/ehem/lgetools/blob/master/scripts/chkdzdev.py) script is targeted at remarking a KDZ so LG's tools will write it to the "wrong" device.
+The [chkdzdev](https://github.com/ehem/lgetools/blob/master/scripts/chkdzdev.py) script is targeted at remarking a KDZ so LG's tools will write it to the "wrong" device.
 
-2. fastboot oem unlock  
+2. fastboot oem unlock
 **This is required to be done before the next step!**  Following steps involve installing software from the original device, and these _will not_ match the H901's signatures.
 
 3. Merge original GPT (notably /cust)  
-Issue here is, how sensitive are LGE's bootloader and Android boot process to the particulars of the GPT?  They _shouldn't_ do something like this, but it would be a functional way of discouraging modifications to devices they design.  If their bootloader and Android image don't look, simply overwriting one from the original device is simplest; if they do look then a workaround would be needed.  The work in progress [mergegpt](https://github.com/ehem/lgetools/blob/master/src/mergegpt.c) program is being written for this purpose.
+Issue here is, how sensitive are LGE's bootloader and Android boot process to the particulars of the GPT?  They _shouldn't_ do something like this, but it would be a functional way of discouraging modifications to devices they design.  mergegpt has been written for this purpose and it is able to preserve the CRC32s, so merely checking a CRC32 will miss the modification.  As of now a bit more testing is still needed.
 
 4. Rewrite original image (until someone develops a new one)  
 This could either be done by saving images of /dev/block/mmcblk0p* before step 1, or else using KDZTools to extract images of the flash slices and simply overwriting the appropriate portion of /dev/mmcblk0p*.  I'm pretty sure there is a _"proper"_ way to do this so the risk of power loss during flashing is reduced (Cyanogenmod should know).  
@@ -114,3 +116,23 @@ I'm less sure of "sec", "raw_resources", and "laf".  "laf" appears to be an Andr
 I'm very unsure of "sec".  "sec" has the text "default dat file" near its top, but this tells us almost nothing about what role it plays.  On the principle of it having no backup, I'm left suspecting this is used after Android is loaded and thus using the original device's version is the safer choice.  I'm very unsure of this and this seems the most worrisome part of the process.
 
 Looking at the list, it seems only /dev/mmcblk0p1 "modem", /dev/mmcblk0p26 "persist", /dev/mmcblk0p34 "sec", /dev/mmcblk0p39 "laf", /dev/mmcblk0p40 "boot", /dev/mmcblk0p41 "recovery" /dev/mmcblk0p51 "system", and optionally /dev/mmcblk0p52 "cust" will need to be restored from original device, a fairly short list.  I suspect it is unnecessary to preserve persist as the content is ultimately identical (it is a filesystem with the same content, but differing times so the image on the phone differs), but in the interest of not antagonizing anything that could be verified by hash, I tend to restore it.
+
+##Device-specific Issues
+
+###H960 (Europe)
+
+<to be filled in>
+
+###H960A (Europe)
+
+<to be filled in>
+
+###H961N/H962 (Hong Kong, Taiwan and Sovereign States, dual-SIM)
+
+These were the original target for this project.  The only difference between these and the H901 is these have an extra "cust" slice.  From what is present there I'm guessing this is extra software used in conjunction with dual-SIM functionality.  As such this needs to be recreated, which was what `mergegpt` was developed for.
+
+###RS987 (Sprint) and VS990 (Verizon)
+
+RS987 and VS990 devices have a flash-memory layout rather distinct from other LG V10s and for our purposes that is a rather Bad Thing(tm).  Of crucial note there are extra slices "eri" and "operatorlogging", and raw_resources is in a different location from other devices.
+
+This results in several **crucial** problems.  Are "eri" and "operatorlogging" _required_ for proper operation of the CDMA modem? (I fear the answer is likely to be "yes" at which point this approach may be impossible)  How do the various pieces find each other?  Via the GPT? (no problem, we win!)  Via hard-coded block number?  (problem!)  In the latter case the RS990 may well end up having to slowly corrupt the "factory" slice.
